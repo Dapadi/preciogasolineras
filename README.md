@@ -1,9 +1,10 @@
-# Precios de gasolina en la Comunitat Valenciana — actualización automática
+# Gasolina CV
 
-Genera una web con los precios de todas las gasolineras de Alicante,
-Castellón y Valencia: una home con buscador y directorio de poblaciones, más
-una página estática por población (para que Google pueda indexarlas), y se
-actualiza sola cada pocos minutos, publicándose gratis con GitHub Pages.
+Comparador de precios de carburantes en Alicante, Castellón y Valencia a partir de datos abiertos del Ministerio. Busca por población o código postal y consulta las tendencias de precio.
+
+[Web publicada](https://dapadi.github.io/preciogasolineras/) · [Código del generador](scripts/build.mjs) · [Historial de actualizaciones](../../actions)
+
+**Decisión técnica:** generar HTML por municipio antes de publicar para que las tablas carguen sin depender de una consulta en directo. GitHub Actions automatiza las actualizaciones; la frecuencia real puede variar.
 
 ## Cómo funciona
 
