@@ -12,6 +12,14 @@ export const PROVINCIAS = ["03", "12", "46"];
 export const API_URL =
   "https://sedeaplicaciones.minetur.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/FiltroProvincia/";
 
+// Hosts alternativos del mismo servicio del Ministerio (misma ruta y mismo
+// formato). El build los prueba en orden si el principal falla, porque el
+// servidor de sedeaplicaciones lleva caídas largas (503) y el Ministerio ha
+// ido migrando el servicio de dominio. El navegador (live.mjs) solo usa API_URL.
+export const API_FALLBACK_URLS = [
+  "https://energia.serviciosmin.gob.es/ServiciosRESTCarburantes/PreciosCarburantes/EstacionesTerrestres/FiltroProvincia/"
+];
+
 // Paleta de marca del sitio: el color del fondo oscuro (cabecera y héroe) y
 // el color de acento. Las opciones están en scripts/lib/theme.mjs; cambiar
 // este nombre cambia el color de todo el sitio.

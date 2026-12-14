@@ -22,7 +22,7 @@ import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
 
 import { SITE_URL, PROVINCIAS, HISTORY_TREND_DAYS, HISTORY_CHART_DAYS, PLAUSIBLE_DOMAIN, FUELS } from "./config.mjs";
-import { fetchStations } from "./lib/api.mjs";
+import { fetchStations, ApiUnavailableError } from "./lib/api.mjs";
 import { groupByProvinciaYMunicipio, sortedEntries, sortByCheapest } from "./lib/group.mjs";
 import { toIsoDate } from "./lib/format.mjs";
 import { renderHome } from "./lib/render-home.mjs";
@@ -198,5 +198,7 @@ async function main() {
 
 main().catch((err) => {
   console.error("Error generando la página:", err.message);
-  process.exit(1);
+  // Código 3 = la API del Ministerio está caída; el workflow lo trata como
+  // aviso (se conservan los datos anteriores) y no como fallo del proyecto.
+  process.exit(err instanceof ApiUnavailableError ? 3 : 1);
 });
