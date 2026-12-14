@@ -31,9 +31,22 @@ jobs:
           node-version: 20
 
       - name: Generar página con los precios actuales
-        run: npm run build
+        run: |
+          # Código 3 = la API del Ministerio está caída (503, timeout...). No es
+          # un fallo del proyecto: se conserva lo publicado y se avisa, en vez
+          # de marcar en rojo cada ejecución (y que GitHub acabe desactivando
+          # el cron). Cualquier otro error sí hace fallar el job.
+          code=0
+          npm run build || code=$?
+          if [ "$code" -eq 3 ]; then
+            echo "::warning title=API del Ministerio caída::No se han podido descargar los precios; se mantiene la última versión publicada."
+            echo "api_caida=1" >> "$GITHUB_ENV"
+          elif [ "$code" -ne 0 ]; then
+            exit "$code"
+          fi
 
       - name: Guardar y publicar si hay cambios
+        if: env.api_caida != '1'
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"

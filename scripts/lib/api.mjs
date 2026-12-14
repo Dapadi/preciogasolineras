@@ -1,7 +1,7 @@
 // Descarga y normalización de los datos de la API de precios de
 // carburantes del Ministerio.
 
-import { API_URL, FUELS } from "../config.mjs";
+import { API_URL, API_FALLBACK_URLS, FUELS } from "../config.mjs";
 import { brandFromName, colorFromName, initialsFromName } from "./format.mjs";
 
 function parsePrice(v) {
@@ -16,14 +16,44 @@ function parseCoord(v) {
   return Number.isFinite(n) ? n : null;
 }
 
-async function fetchProvincia(codigo) {
-  const res = await fetch(API_URL + codigo, {
-    headers: { Accept: "application/json" }
+// Error específico de "el Ministerio no responde": el build lo distingue de un
+// fallo propio (bug, plantilla rota) para no marcar como roto el workflow
+// cuando lo único que pasa es que la API está caída.
+export class ApiUnavailableError extends Error {}
+
+const ATTEMPTS_PER_HOST = 3;
+const TIMEOUT_MS = 30_000;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function fetchJson(url) {
+  const res = await fetch(url, {
+    headers: { Accept: "application/json", "User-Agent": "preciogasolineras-build" },
+    signal: AbortSignal.timeout(TIMEOUT_MS)
   });
-  if (!res.ok) {
-    throw new Error(`La API del Ministerio respondió con estado ${res.status} para la provincia ${codigo}`);
+  if (!res.ok) throw new Error(`estado ${res.status}`);
+  const json = await res.json();
+  if (!json || !Array.isArray(json.ListaEESSPrecio)) throw new Error("respuesta sin ListaEESSPrecio");
+  return json;
+}
+
+// Prueba cada host (el principal primero) con reintentos y espera creciente.
+// Si todos fallan lanza ApiUnavailableError con el detalle de cada intento.
+async function fetchProvincia(codigo) {
+  const errors = [];
+  for (const base of [API_URL, ...API_FALLBACK_URLS]) {
+    const host = new URL(base).host;
+    for (let attempt = 1; attempt <= ATTEMPTS_PER_HOST; attempt++) {
+      try {
+        return await fetchJson(base + codigo);
+      } catch (err) {
+        errors.push(`${host} intento ${attempt}: ${err.message}`);
+        if (attempt < ATTEMPTS_PER_HOST) await sleep(attempt * 5_000);
+      }
+    }
   }
-  return res.json();
+  throw new ApiUnavailableError(
+    `La API del Ministerio no responde para la provincia ${codigo}:\n  ${errors.join("\n  ")}`
+  );
 }
 
 // Descarga las provincias indicadas y devuelve { updatedAt, stations }.
